@@ -1,0 +1,88 @@
+#!name = 隐私防追踪（激进开发版）
+#!desc = 0.2.0-dev · 32 个精确域名全部启用。覆盖 App 埋点、会话回放与广告转化。若耗电上升或页面异常，请先停用。
+#!author = ChatGPT
+#!date = 2026-12-30
+#!tag = 隐私,开发版
+
+[Rule]
+# 分组用于定位问题。每个 DOMAIN 拒绝该主机上的所有路径。
+# 如需撤掉一条规则，在本地文件的对应 DOMAIN 行首加 # 并重新载入。
+# 资料链接仅供查阅。01–08 为本次新增的 24 条，09–11 为此前的 8 条。
+
+# 01  火山引擎 DataFinder · App 与小程序埋点
+# 小程序加载异常时先排查本组。
+# https://docs.volcengine.com/docs/growth-analysis-data-finder/dat-are-porting-address?lang=zh
+DOMAIN,gator.volces.com,REJECT
+DOMAIN,gator.uba.cn-guangzhou.volces.com,REJECT
+DOMAIN,gator.uba.ap-southeast-1.volces.com,REJECT
+DOMAIN,mcs.volceapplog.com,REJECT
+DOMAIN,mcs.tobsnssdk.com,REJECT
+
+# 02  Google Firebase · App 使用统计
+# 旧版 SDK 可能会重试，留意连续拒绝记录。
+# https://ios.trackercontrol.org/analysis/ru.inDriver-ru
+# https://www.netify.ai/resources/hostnames/region1.app-measurement.com
+DOMAIN,app-measurement.com,REJECT
+DOMAIN,region1.app-measurement.com,REJECT
+
+# 03  Amplitude · 行为事件
+# SDK 可能缓存并重试上传。
+# https://amplitude.com/docs/sdks/analytics/ios/ios-swift-sdk/verify-events
+DOMAIN,api2.amplitude.com,REJECT
+DOMAIN,api.eu.amplitude.com,REJECT
+
+# 04  Amplitude · 会话回放
+# 只列回放上传主机。
+# https://amplitude.com/docs/sdks/session-replay/browser/verify-replays
+DOMAIN,api-sr.amplitude.com,REJECT
+DOMAIN,api-sr.eu.amplitude.com,REJECT
+
+# 05  Datadog · 用户行为与会话回放
+# 同时会拦截发往这些主机的性能与错误报告。
+# https://docs.datadoghq.com/real_user_monitoring/setup/
+# https://docs.datadoghq.com/real_user_monitoring/guide/proxy-rum-data/
+DOMAIN,browser-intake-datadoghq.com,REJECT
+DOMAIN,browser-intake-us3-datadoghq.com,REJECT
+DOMAIN,browser-intake-us5-datadoghq.com,REJECT
+DOMAIN,browser-intake-datadoghq.eu,REJECT
+DOMAIN,browser-intake-ap1-datadoghq.com,REJECT
+DOMAIN,browser-intake-ap2-datadoghq.com,REJECT
+DOMAIN,browser-intake-uk1-datadoghq.com,REJECT
+
+# 06  LaunchDarkly · 实验与使用事件
+# 保留独立的功能配置下发主机。
+# https://launchdarkly.com/docs/sdk/concepts/contributors-guide
+DOMAIN,mobile.launchdarkly.com,REJECT
+DOMAIN,events.launchdarkly.com,REJECT
+
+# 07  TikTok 与 Snap · 广告转化
+# 仅能拦下经本机发出的请求。
+# https://ads.tiktok.com/resources/help/article/tiktok-rudderstack-eapi-implementation-guide?lang=en
+# https://developers.snap.com/marketing-api/Conversions-API/UsingTheAPI
+DOMAIN,analytics.tiktok.com,REJECT
+DOMAIN,tr.snapchat.com,REJECT
+
+# 08  Yandex Metrica · 网页行为统计
+# https://yandex.com/support/metrica/en/general/alternative-domain
+DOMAIN,mc.yandex.ru,REJECT
+DOMAIN,mc.yandex.com,REJECT
+
+# 09  百度统计 · 网页与小程序
+# https://mtj.baidu.com/static/userguide/book/wechat/
+DOMAIN,hm.baidu.com,REJECT
+DOMAIN,hmma.baidu.com,REJECT
+
+# 10  Google Analytics 与 DoubleClick · 访问统计和再营销
+# https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference?hl=zh-cn
+# https://support.google.com/analytics/answer/13327091?hl=zh-Hans
+DOMAIN,www.google-analytics.com,REJECT
+DOMAIN,region1.google-analytics.com,REJECT
+DOMAIN,stats.g.doubleclick.net,REJECT
+
+# 11  Microsoft、LinkedIn 与 Pinterest · 广告转化
+# https://github.com/MicrosoftDocs/Advertising/blob/main/advertising/msa-help/hlp_BA_CONC_UET_IMG_Tag.md
+# https://learn.microsoft.com/en-us/linkedin/marketing/integrations/conversions/deduplication
+# https://developers.pinterest.com/docs/track-conversions/pinterest-tag/
+DOMAIN,bat.bing.com,REJECT
+DOMAIN,px.ads.linkedin.com,REJECT
+DOMAIN,ct.pinterest.com,REJECT
