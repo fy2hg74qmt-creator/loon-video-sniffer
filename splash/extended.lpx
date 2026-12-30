@@ -1,0 +1,292 @@
+#!name = 国内开屏聚合 · 扩展版
+#!desc = 80 款应用的候选规则，需要复写和 MitM。Loon 会尝试解密列出的 92 个主机的 HTTPS 请求。含通用广告接口，可能影响其他广告位或激励视频。如遇异常请停用。
+#!homepage = https://dy-preload-f4tz.verbalcherry512.chatgpt.site/splash/#127
+#!system = iOS,iPadOS
+#!loon_version = 3.5.1(978)
+#!date = 2026-12-30
+#!tag = 开屏广告,聚合
+
+# 已选类别：抖音与外卖、视频和社区、购物与到店、地图和出行、音乐和阅读、工具与生活、扩展广告拦截
+# 仅在本机处理，不含外部脚本或订阅。缓存、应用内置素材和无法解密的请求可能保留。
+# 只保留一份聚合插件。插件内开关只控制复写，不会缩减解密范围。
+# 需要减少解密主机时，可在安装页取消类别，停用原插件并导入新链接。
+# 请求记录里带 X-Loon-Splash 响应头表示对应复写已执行，域名拒绝没有该标记。
+# 开屏路由参考 DouyinAdClean、TaobaoFlashPure、ZenmoFeiShi/Qx、blackmatrix7/ios_rule_script、
+# AEtso/Loon、osuphi/shadowrocket-startup-ads、fmz200/wool_scripts 的公开接口资料。
+
+[Argument]
+dy = switch,true,type=boolean,tag=抖音,desc=拦截开屏库存、预加载与实时广告请求
+mt = switch,true,type=boolean,tag=美团和美团外卖,desc=拦截开屏接口
+flash = switch,true,type=boolean,tag=淘宝闪购,desc=适用于独立 App
+mtMedia = switch,false,type=boolean,tag=补拦美团素材,desc=可能影响其他推广图片或视频
+flashMedia = switch,false,type=boolean,tag=补拦闪购竖图,desc=根据常见竖屏尺寸匹配，可能影响普通大图
+xhs = switch,true,type=boolean,tag=小红书,desc=只清理开屏相关字段
+bili = switch,true,type=boolean,tag=哔哩哔哩,desc=只匹配开屏路径
+taobao = switch,true,type=boolean,tag=淘宝,desc=只匹配启动广告列表
+jd = switch,true,type=boolean,tag=京东,desc=启动配置仅清理开屏相关字段
+
+[Rule]
+# 只拒绝列出的完整主机名，这些主机不加入本插件的 MitM。
+# 微博
+DOMAIN,bootrealtime.uve.weibo.com,REJECT
+# 微博
+DOMAIN,bootpreload.uve.weibo.com,REJECT
+# 腾讯视频
+DOMAIN,splashqqlive.gtimg.com,REJECT
+# 酷狗音乐
+DOMAIN,splashimgbssdl.yun.kugou.com,REJECT
+# 蜻蜓FM
+DOMAIN,adlaunch.qingting.fm,REJECT
+# 墨迹天气
+DOMAIN,adlaunch.moji.com,REJECT
+# 芒果TV
+DOMAIN,img.da.mgtv.com,REJECT
+# 芒果TV
+DOMAIN,imgaliyun.da.mgtv.com,REJECT
+# 喜马拉雅
+DOMAIN,adse.ximalaya.com,REJECT
+# 喜马拉雅
+DOMAIN,adse-v2.ximalaya.com,REJECT
+# 喜马拉雅
+DOMAIN,adse.wsa.ximalaya.com,REJECT
+# 喜马拉雅
+DOMAIN,adsehera.ximalaya.com,REJECT
+# 酷我音乐
+DOMAIN,mobilead.kuwo.cn,REJECT
+# 今日头条
+DOMAIN,ad.toutiao.com,REJECT
+# 澎湃新闻
+DOMAIN,adpai.thepaper.cn,REJECT
+# 澎湃新闻
+DOMAIN,imgadpai.thepaper.cn,REJECT
+# UC浏览器
+DOMAIN,ads.uc.cn,REJECT
+# UC浏览器
+DOMAIN,adslot.uc.cn,REJECT
+
+[Rewrite]
+
+# 抖音
+response if ${dy} == true && ${url} ~= /^https?:\/\/(?:api3-core-c\.amemv\.com|api3-normal-c\.amemv\.com|api\.amemv\.com|aweme\.snssdk\.com)(?::(?:80|443))?\/api\/ad\/v[0-9]+\/splash\/(?:preload|stock)\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "dy-load") | response.header.set("Cache-Control", "no-store")
+response if ${dy} == true && ${url} ~= /^https?:\/\/(?:api3-core-c\.amemv\.com|api3-normal-c\.amemv\.com|api\.amemv\.com|aweme\.snssdk\.com)(?::(?:80|443))?\/api\/ad\/splash\/(?:stock\/realtime|aweme)\/v[0-9]+\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "dy-live") | response.header.set("Cache-Control", "no-store")
+response if ${dy} == true && ${url} ~= /^https?:\/\/aweme\.snssdk\.com(?::(?:80|443))?\/aweme\/v1\/screen\/ad\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "dy-screen") | response.header.set("Cache-Control", "no-store")
+
+# 美团
+response if ${mt} == true && ${url} ~= /^https?:\/\/mop\.meituan\.com(?::(?:80|443))?\/api\/entryModule\/startupPicture\/?(?:\?|$)/i then response.body.mock("json", `{"code":0,"data":{"resource":{"startupPicArea":[]},"resourcesMap":{"startupPicArea":[]}},"resource":{"startupPicArea":[]},"resourcesMap":{"startupPicArea":[]}}`, 200) | response.header.set("X-Loon-Splash", "meituan") | response.header.set("Cache-Control", "no-store")
+
+# 美团外卖
+response if ${mt} == true && ${url} ~= /^https?:\/\/wmapi\.meituan\.com(?::(?:80|443))?\/api\/v[0-9]+\/(?:openscreen|startpicture)\/?(?:\?|$)/i then response.body.mock("json", `{"code":0,"data":{}}`, 200) | response.header.set("X-Loon-Splash", "wm") | response.header.set("Cache-Control", "no-store")
+
+# 淘宝闪购
+response if ${flash} == true && ${url} ~= /^https?:\/\/(?:waimai-guide\.ele\.me|mtop\.ele\.me|shopping\.ele\.me)(?::(?:80|443))?\/(?:gw|h5)\/mtop\.alsc\.eleme\.bootup\.screen\.data\.get(?:\/[0-9]+\.[0-9]+)?\/?(?:\?|$)/i then response.body.mock("json", `{"api":"mtop.alsc.eleme.bootup.screen.data.get","v":"1.0","ret":["SUCCESS::调用成功"],"data":{"code":0,"message":"SUCCESS","data":{"fields":{"items":[],"content":{"compareThresholdValue":0},"ext":{},"cacheStrategy":1},"items":[]}}}`, 200) | response.header.set("X-Loon-Splash", "flash") | response.header.set("Cache-Control", "no-store")
+
+# 美团
+response if ${mt} == true && ${mtMedia} == true && ${url} ~= /^https?:\/\/img\.meituan\.net(?::(?:80|443))?\/(?:brandcpt\/|bizad\/bizad_brandcpt_)[a-z0-9_-]+\.(?:jpe?g|png|gif|webp)(?:@|\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "mt-image") | response.header.set("Cache-Control", "no-store")
+response if ${mt} == true && ${mtMedia} == true && ${url} ~= /^https?:\/\/(?:s3plus\.meituan\.net|flowplus\.meituan\.net)(?::(?:80|443))?\/v[0-9]+\/[a-z0-9_-]+\/(?:linglong\/[a-z0-9_-]+\.(?:mp4|gif|jpe?g)|brandcpt-(?:vedio|video)\/[a-z0-9_.-]+\.(?:mp4|zip))\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "mt-media") | response.header.set("Cache-Control", "no-store")
+
+# 淘宝闪购
+response if ${flash} == true && ${flashMedia} == true && ${url} ~= /^https?:\/\/(?:nr-op\.elemecdn\.com|cube\.elemecdn\.com)(?::(?:80|443))?\/[^?#]+\.(?:jpe?g|png)\?x-oss-process=image\/resize,m_fill,w_(?:640,h_1136|720,h_1280|750,h_1334|828,h_1792|1080,h_1920|1080,h_2340|1125,h_2436|1170,h_2532|1179,h_2556|1206,h_2622|1242,h_2208|1242,h_2688|1260,h_2736|1284,h_2778|1290,h_2796|1320,h_2868)(?:\/format,webp)?\/?(?:&|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "flash-image") | response.header.set("Cache-Control", "no-store")
+response if ${flash} == true && ${flashMedia} == true && ${url} ~= /^https?:\/\/fuss10\.elemecdn\.com(?::(?:80|443))?\/[^?#]+\/w\/(?:640\/h\/1136|750\/h\/1334)(?:\/|\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "flash-size") | response.header.set("Cache-Control", "no-store")
+
+# 小红书
+response if ${xhs} == true && ${url} ~= /^https?:\/\/(?:edith\.xiaohongshu\.com|edith\.rnote\.com)(?::(?:80|443))?\/api\/sns\/v[0-9]+\/system_service\/(?:splash_config|config)\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if type == "object" and (.error? == null) and (.success? != false) and ((.code? // 0) | tostring | IN("0","200")) then (if (.data | type) == "object" then .data |= (if (.ads_groups? | type) == "array" then .ads_groups = [] else . end | del(.splash, .loading_img)) else . end) else . end`) | response.header.set("X-Loon-Splash", "red") | response.header.set("Cache-Control", "no-store")
+
+# 哔哩哔哩
+response if ${bili} == true && ${url} ~= /^https?:\/\/app\.bilibili\.com(?::(?:80|443))?\/x\/v2\/splash\/(?:list|show|brand\/(?:list|show)|event\/list2?|ad\/list|topview\/list)\/?(?:\?|$)/i then response.body.mock("json", `{"code":0,"message":"0","ttl":1,"data":{"show":[],"list":[],"event_list":[],"max_time":0,"min_interval":0}}`, 200) | response.header.set("X-Loon-Splash", "bili") | response.header.set("Cache-Control", "no-store")
+
+# 知乎
+response if ${url} ~= /^https?:\/\/api\.zhihu\.com(?::(?:80|443))?\/commercial_api\/(?:real_time_)?launch(?:_v[0-9]+)?\/?(?:\?|$)/i then response.body.mock("json", `{"launch_timeout":0,"img_play_duration":0,"ads":[]}`, 200) | response.header.set("X-Loon-Splash", "zhihu") | response.header.set("Cache-Control", "no-store")
+
+# 百度贴吧
+response if ${url} ~= /^https?:\/\/(?:c\.tieba\.baidu\.com|tiebac\.baidu\.com)(?::(?:80|443))?\/c\/(?:f\/ad\/getSplashAd|s\/splashSchedule)\/?(?:\?|$)/i then response.body.mock("json", `{"error_code":"0","ad":[]}`, 200) | response.header.set("X-Loon-Splash", "tieba") | response.header.set("Cache-Control", "no-store")
+
+# 豆瓣
+response if ${url} ~= /^https?:\/\/api\.douban\.com(?::(?:80|443))?\/v[0-9]+\/app_ads\/splash[a-z0-9_-]*\/?(?:\?|$)/i then response.body.mock("json", `{"ads":[]}`, 200) | response.header.set("X-Loon-Splash", "douban") | response.header.set("Cache-Control", "no-store")
+
+# AcFun
+response if ${url} ~= /^https?:\/\/api-new\.app\.acfun\.cn(?::(?:80|443))?\/rest\/app\/flash\/screen\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "acfun") | response.header.set("Cache-Control", "no-store")
+
+# TapTap
+response if ${url} ~= /^https?:\/\/api\.taptapdada\.com(?::(?:80|443))?\/startup-logo\/v[0-9]+\/combo\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "tap") | response.header.set("Cache-Control", "no-store")
+
+# 淘宝
+response if ${taobao} == true && ${url} ~= /^https?:\/\/guide-acs\.m\.taobao\.com(?::(?:80|443))?\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:\/[0-9]+\.[0-9]+)?\/?(?:\?|$)/i then response.body.mock("json", `{"api":"mtop.taobao.wireless.home.splash.awesome.get","v":"1.0","ret":["SUCCESS::调用成功"],"data":{"taobao-splash":{"data":[]}}}`, 200) | response.header.set("X-Loon-Splash", "tb") | response.header.set("Cache-Control", "no-store")
+
+# 京东
+response if ${jd} == true && ${url} ~= /^https?:\/\/api\.m\.jd\.com(?::(?:80|443))?\/client\.action\/?\?(?:(?:(?!functionId=)[^&#]+)&)*functionId=start(?:&(?:(?!functionId=)[^&#]+))*&?$/i && ${response.status} == 200 then response.json.jq(`if type == "object" and (.error? == null) and (.success? != false) and ((.code? // 0) | tostring | IN("0","200")) then (if (.images? | type) == "array" then .images = [] else . end | if (.showTimesDaily? | type) == "number" then .showTimesDaily = 0 else . end) else . end`) | response.header.set("X-Loon-Splash", "jd") | response.header.set("Cache-Control", "no-store")
+response if ${jd} == true && ${url} ~= /^https?:\/\/api\.m\.jd\.com(?::(?:80|443))?\/client\.action\/?\?(?:(?:(?!functionId=)[^&#]+)&)*functionId=getSplash(?:&(?:(?!functionId=)[^&#]+))*&?$/i then response.body.mock("json", `{"code":"0","images":[],"showTimesDaily":0}`, 200) | response.header.set("X-Loon-Splash", "jd-splash") | response.header.set("Cache-Control", "no-store")
+
+# 拼多多
+response if ${url} ~= /^https?:\/\/(?:api\.pinduoduo\.com|api\.yangkeduo\.com)(?::(?:80|443))?\/api\/cappuccino\/splash\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "pdd") | response.header.set("Cache-Control", "no-store")
+
+# 闲鱼
+response if ${url} ~= /^https?:\/\/acs\.m\.goofish\.com(?::(?:80|443))?\/gw\/mtop\.taobao\.idlecommerce\.splash\.ads(?:\/[0-9]+\.[0-9]+)?\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "fish") | response.header.set("Cache-Control", "no-store")
+
+# 大众点评
+response if ${url} ~= /^https?:\/\/mapi\.dianping\.com(?::(?:80|443))?\/mapi\/operating\/loadsplashconfig\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "dianping") | response.header.set("Cache-Control", "no-store")
+
+# 小象超市
+response if ${url} ~= /^https?:\/\/mall\.meituan\.com(?::(?:80|443))?\/api\/c\/homepage\/splash\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "xiang") | response.header.set("Cache-Control", "no-store")
+
+# 麦当劳
+response if ${url} ~= /^https?:\/\/api\.mcd\.cn(?::(?:80|443))?\/bff\/portal\/home\/splash\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "mcd") | response.header.set("Cache-Control", "no-store")
+
+# 小米商城
+response if ${url} ~= /^https?:\/\/shop-api\.retail\.mi\.com(?::(?:80|443))?\/mtop\/navi\/skywheel\/mishop\/splash\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "mishop") | response.header.set("Cache-Control", "no-store")
+
+# 转转
+response if ${url} ~= /^https?:\/\/app\.zhuanzhuan\.com(?::(?:80|443))?\/zz\/v2\/zzlogic\/getOpenScreen\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "zhuan") | response.header.set("Cache-Control", "no-store")
+
+# 什么值得买
+response if ${url} ~= /^https?:\/\/app-api\.smzdm\.com(?::(?:80|443))?\/util\/loading\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if type == "object" and (.error? == null) and (.success? != false) and ((.code? // 0) | tostring | IN("0","200")) then (if (.data | type) == "object" then .data |= (del(.splash)) else . end) else . end`) | response.header.set("X-Loon-Splash", "smzdm") | response.header.set("Cache-Control", "no-store")
+
+# 快递100
+response if ${url} ~= /^https?:\/\/cdn\.kuaidi100\.com(?::(?:80|443))?\/images\/open\/appads\/[^?#]+\.(?:jpg|jpeg|png|webp)\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "kuaidi") | response.header.set("Cache-Control", "no-store")
+
+# 识货
+response if ${url} ~= /^https?:\/\/sh-gateway\.shihuo\.cn(?::(?:80|443))?\/v[0-9]+\/services\/sh-adapi\/home\/screen\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "shihuo") | response.header.set("Cache-Control", "no-store")
+
+# 山姆会员商店
+response if ${url} ~= /^https?:\/\/api-sams\.walmartmobile\.cn(?::(?:80|443))?\/api\/v[0-9]+\/sams\/sams-user\/screen_promotion\/get\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "sams") | response.header.set("Cache-Control", "no-store")
+
+# 微店
+response if ${url} ~= /^https?:\/\/thor\.weidian\.com(?::(?:80|443))?\/ares\/home\.splash\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "wd") | response.header.set("Cache-Control", "no-store")
+
+# 美味不用等
+response if ${url} ~= /^https?:\/\/capi\.mwee\.cn(?::(?:80|443))?\/app-api\/v[0-9]+\/app\/getstartad\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "mwee") | response.header.set("Cache-Control", "no-store")
+
+# 高德地图
+response if ${url} ~= /^https?:\/\/amap-aos-info-nogw\.amap\.com(?::(?:80|443))?\/ws\/aos\/alimama\/splash_screen_rt\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "amap") | response.header.set("Cache-Control", "no-store")
+response if ${url} ~= /^https?:\/\/m5\.amap\.com(?::(?:80|443))?\/ws\/shield\/dsp\/app\/startup\/init\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "amap-init") | response.header.set("Cache-Control", "no-store")
+
+# 百度地图
+response if ${url} ~= /^https?:\/\/dss0\.bdstatic\.com(?::(?:80|443))?\/[^?#]+\/tam-ogel\/[^?#]+\.(?:jpg|mp4)\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "bmap") | response.header.set("Cache-Control", "no-store")
+
+# 腾讯地图
+response if ${url} ~= /^https?:\/\/4gimg\.map\.qq\.com(?::(?:80|443))?\/mwaSplash\/[^?#]+\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "qqmap") | response.header.set("Cache-Control", "no-store")
+
+# 铁路12306
+response if ${url} ~= /^https?:\/\/ad\.12306\.cn(?::(?:80|443))?\/ad\/ser\/getAdList\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if type == "object" and (.error? == null) and (.success? != false) and ((.code? // 0) | tostring | IN("0","200")) then (if (.materialsList? | type) == "array" then .materialsList = [] else . end | if (.advertParam | type) == "object" then .advertParam |= (if (.skipTime? | type) == "number" then .skipTime = 0 else . end) else . end) else . end`) | response.header.set("X-Loon-Splash", "rail") | response.header.set("Cache-Control", "no-store")
+
+# 去哪儿旅行
+response if ${url} ~= /^https?:\/\/homefront\.qunar\.com(?::(?:80|443))?\/front\/splash\/ad\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "qunar") | response.header.set("Cache-Control", "no-store")
+response if ${url} ~= /^https?:\/\/client\.qunar\.com(?::(?:80|443))?\/pitcher-proxy\/?\?(?:(?:(?!qrt=)[^&#]+)&)*qrt=p_splashAd(?:&(?:(?!qrt=)[^&#]+))*&?$/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "qunar-q") | response.header.set("Cache-Control", "no-store")
+
+# 同程旅行
+response if ${url} ~= /^https?:\/\/tcmobileapi\.17usoft\.com(?::(?:80|443))?\/appindexnew\/index\/openscreen\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "ly") | response.header.set("Cache-Control", "no-store")
+
+# 途家民宿
+response if ${url} ~= /^https?:\/\/client\.tujia\.com(?::(?:80|443))?\/bnbapp-node\/app\/portal\/getStartPictureAdvertising\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "tujia") | response.header.set("Cache-Control", "no-store")
+
+# 途牛旅游
+response if ${url} ~= /^https?:\/\/m\.tuniu\.com(?::(?:80|443))?\/api\/operation\/splash(?:\/[a-z0-9_-]+)?\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "tuniu") | response.header.set("Cache-Control", "no-store")
+
+# 穷游
+response if ${url} ~= /^https?:\/\/open\.qyer\.com(?::(?:80|443))?\/qyer\/startpage(?:\/[a-z0-9_-]+)?\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "qyer") | response.header.set("Cache-Control", "no-store")
+
+# e代驾
+response if ${url} ~= /^https?:\/\/pic\.edaijia\.cn(?::(?:80|443))?\/adsplash\/[^?#]+\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "driver") | response.header.set("Cache-Control", "no-store")
+
+# QQ音乐
+response if ${url} ~= /^https?:\/\/y\.gtimg\.cn(?::(?:80|443))?\/music\/common\/upload\/t_splash_info\/[^?#]+\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "qqmusic") | response.header.set("Cache-Control", "no-store")
+
+# 小宇宙
+response if ${url} ~= /^https?:\/\/api\.xiaoyuzhoufm\.com(?::(?:80|443))?\/v[0-9]+\/flash\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "xyz") | response.header.set("Cache-Control", "no-store")
+
+# 腾讯新闻
+response if ${url} ~= /^https?:\/\/r\.inews\.qq\.com(?::(?:80|443))?\/(?:getSplash|getFullScreenPic)\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "qqnews") | response.header.set("Cache-Control", "no-store")
+
+# 财联社
+response if ${url} ~= /^https?:\/\/api3\.cls\.cn(?::(?:80|443))?\/v1\/boot\/ad\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "cls") | response.header.set("Cache-Control", "no-store")
+
+# 百度
+response if ${url} ~= /^https?:\/\/baichuan\.baidu\.com(?::(?:80|443))?\/rs\/adpmobile\/launch\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "baidu") | response.header.set("Cache-Control", "no-store")
+
+# 起点读书
+response if ${url} ~= /^https?:\/\/(?:mage\.if\.qidian\.com|magev6\.if\.qidian\.com)(?::(?:80|443))?\/argus\/api\/v[0-9]+\/client\/getsplashscreen\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "qidian") | response.header.set("Cache-Control", "no-store")
+
+# 掌阅
+response if ${url} ~= /^https?:\/\/ih2\.ireader\.com(?::(?:80|443))?\/zyapi\/self\/screen\/ad\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "ireader") | response.header.set("Cache-Control", "no-store")
+
+# CSDN
+response if ${url} ~= /^https?:\/\/app-gw\.csdn\.net(?::(?:80|443))?\/silkroad-api\/api\/v[0-9]+\/assemble\/list\/pub\/channel\/app_open_screen_ad\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "csdn") | response.header.set("Cache-Control", "no-store")
+response if ${url} ~= /^https?:\/\/gw\.csdn\.net(?::(?:80|443))?\/cms-app\/v[0-9]+\/home_page\/open_advertisement\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "csdn-cms") | response.header.set("Cache-Control", "no-store")
+
+# 凤凰秀
+response if ${url} ~= /^https?:\/\/api\.fengshows\.com(?::(?:80|443))?\/api\/launchAD\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "feng") | response.header.set("Cache-Control", "no-store")
+
+# 米家
+response if ${url} ~= /^https?:\/\/home\.mi\.com(?::(?:80|443))?\/cgi-op\/api\/v1\/(?:recommendation|resource\/realtime)\/openingBanner\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "mijia") | response.header.set("Cache-Control", "no-store")
+
+# 美图秀秀
+response if ${url} ~= /^https?:\/\/mea\.meitudata\.com(?::(?:80|443))?\/kaiping\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "meitu") | response.header.set("Cache-Control", "no-store")
+
+# 百度输入法
+response if ${url} ~= /^https?:\/\/mime\.baidu\.com(?::(?:80|443))?\/v5\/start_screen_ads\/list\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "ime") | response.header.set("Cache-Control", "no-store")
+
+# 网易有道词典
+response if ${url} ~= /^https?:\/\/cdke\.youdao\.com(?::(?:80|443))?\/course3\/recommend\/dict\/startup\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "youdao") | response.header.set("Cache-Control", "no-store")
+
+# 金山词霸
+response if ${url} ~= /^https?:\/\/service\.iciba\.com(?::(?:80|443))?\/popo\/open\/screens\/v[0-9]+\?adjson(?:=|&|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "iciba") | response.header.set("Cache-Control", "no-store")
+
+# 中国联通
+response if ${url} ~= /^https?:\/\/m\.client\.10010\.com(?::(?:80|443))?\/(?:mobileService\/(?:activity|customer)\/get_startadv|uniAdmsInterface\/getWelcomeAd)\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "unicom") | response.header.set("Cache-Control", "no-store")
+
+# 天翼云盘
+response if ${url} ~= /^https?:\/\/api\.cloud\.189\.cn(?::(?:80|443))?\/guns\/getOpenscreenBanners\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "cloud") | response.header.set("Cache-Control", "no-store")
+response if ${url} ~= /^https?:\/\/cloud\.189\.cn(?::(?:80|443))?\/include\/splash\/[^?#]+\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "cloud-image") | response.header.set("Cache-Control", "no-store")
+
+# 前程无忧
+response if ${url} ~= /^https?:\/\/(?:appapi\.51job\.com|appapi\.51jobapp\.com)(?::(?:80|443))?\/api\/market\/get_launch\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "jobs") | response.header.set("Cache-Control", "no-store")
+
+# 猿辅导
+response if ${url} ~= /^https?:\/\/xyst\.yuanfudao\.com(?::(?:80|443))?\/iphone\/splashesV[0-9]+\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "yuan") | response.header.set("Cache-Control", "no-store")
+
+# 快手
+response if ${url} ~= /^https?:\/\/az2-api\.ksapisrv\.com(?::(?:80|443))?\/rest\/n\/ad\/[^?#]+\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "kwai") | response.header.set("Cache-Control", "no-store")
+
+# 爱奇艺
+response if ${url} ~= /^https?:\/\/(?:kjp\.cupid\.iqiyi\.com|t7z\.cupid\.iqiyi\.com)(?::(?:80|443))?\/mixer\/?(?:\?|$)/i then response.body.mock("json", `{"adSlots":[]}`, 200) | response.header.set("X-Loon-Splash", "iqiyi") | response.header.set("Cache-Control", "no-store")
+
+# 网易云音乐
+response if ${url} ~= /^https?:\/\/(?:interface\.music\.163\.com|interface3\.music\.163\.com|ipv4\.music\.163\.com)(?::(?:80|443))?\/e?api\/ad\/config\/get\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "cloudmusic") | response.header.set("Cache-Control", "no-store")
+
+# 百度网盘
+response if ${url} ~= /^https?:\/\/pan\.baidu\.com(?::(?:80|443))?\/rest\/[0-9]+\.[0-9]+\/pcs\/adx\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "pan") | response.header.set("Cache-Control", "no-store")
+
+# 滴滴出行
+response if ${url} ~= /^https?:\/\/res\.xiaojukeji\.com(?::(?:80|443))?\/resapi\/activity\/getPreload\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "didi") | response.header.set("Cache-Control", "no-store")
+
+# 携程旅行
+response if ${url} ~= /^https?:\/\/m\.ctrip\.com(?::(?:80|443))?\/restapi\/soa2\/13916\/(?:sc)?json\/tripAds\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "ctrip") | response.header.set("Cache-Control", "no-store")
+
+# 航旅纵横
+response if ${url} ~= /^https?:\/\/oss\.umetrip\.com(?::(?:80|443))?\/fs\/advert\/polite\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "umetrip") | response.header.set("Cache-Control", "no-store")
+
+# 得物
+response if ${url} ~= /^https?:\/\/app\.dewu\.com(?::(?:80|443))?\/api\/v1\/app\/advertisement\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "dewu") | response.header.set("Cache-Control", "no-store")
+
+# 菜鸟
+response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com(?::(?:80|443))?\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.(?:batch\.show\.v2|index)\.cn(?:\/[0-9]+\.[0-9]+)?\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "cainiao") | response.header.set("Cache-Control", "no-store")
+
+# 中国移动
+response if ${url} ~= /^https?:\/\/client\.app\.coc\.10086\.cn(?::(?:80|443))?\/biz-orange\/DN\/explorePage\/getAdverList\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "cmcc") | response.header.set("Cache-Control", "no-store")
+
+# 瑞幸咖啡
+response if ${url} ~= /^https?:\/\/capi\.lkcoffee\.com(?::(?:80|443))?\/resource\/m\/sys\/app\/adposNew\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if type == "object" and .status == "SUCCESS" and (.data | type) == "object" then del(.data.ad) else . end`) | response.header.set("X-Loon-Splash", "luckin") | response.header.set("Cache-Control", "no-store")
+
+# Keep
+response if ${url} ~= /^https?:\/\/api\.gotokeep\.com(?::(?:80|443))?\/ads\/v[0-9]+\/ads\/preload\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "keep") | response.header.set("Cache-Control", "no-store")
+
+# 虎牙直播
+response if ${url} ~= /^https?:\/\/cdnfile1\.msstatic\.com(?::(?:80|443))?\/cdnfile\/appad\/[^?#]+\.(?:jpg|jpeg|png|webp|mp4)\/?(?:\?|$)/i then response.body.mock("text", "", 404) | response.header.set("X-Loon-Splash", "huya") | response.header.set("Cache-Control", "no-store")
+
+# 斗鱼直播
+response if ${url} ~= /^https?:\/\/rtbapi\.douyucdn\.cn(?::(?:80|443))?\/japi\/sign\/app\/getinfo\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "douyu") | response.header.set("Cache-Control", "no-store")
+
+# 叮咚买菜
+response if ${url} ~= /^https?:\/\/maicai\.api\.ddxq\.mobi(?::(?:80|443))?\/advert\/[^\/?#]+\/?(?:\?|$)/i then response.body.mock("json", `{}`, 200) | response.header.set("X-Loon-Splash", "ddmc") | response.header.set("Cache-Control", "no-store")
+
+[MitM]
+hostname = api3-core-c.amemv.com, api3-normal-c.amemv.com, api.amemv.com, aweme.snssdk.com, mop.meituan.com, wmapi.meituan.com, waimai-guide.ele.me, mtop.ele.me, shopping.ele.me, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, nr-op.elemecdn.com, cube.elemecdn.com, fuss10.elemecdn.com, edith.xiaohongshu.com, edith.rnote.com, app.bilibili.com, api.zhihu.com, c.tieba.baidu.com, tiebac.baidu.com, api.douban.com, api-new.app.acfun.cn, api.taptapdada.com, guide-acs.m.taobao.com, api.m.jd.com, api.pinduoduo.com, api.yangkeduo.com, acs.m.goofish.com, mapi.dianping.com, mall.meituan.com, api.mcd.cn, shop-api.retail.mi.com, app.zhuanzhuan.com, app-api.smzdm.com, cdn.kuaidi100.com, sh-gateway.shihuo.cn, api-sams.walmartmobile.cn, thor.weidian.com, capi.mwee.cn, amap-aos-info-nogw.amap.com, m5.amap.com, dss0.bdstatic.com, 4gimg.map.qq.com, ad.12306.cn, homefront.qunar.com, client.qunar.com, tcmobileapi.17usoft.com, client.tujia.com, m.tuniu.com, open.qyer.com, pic.edaijia.cn, y.gtimg.cn, api.xiaoyuzhoufm.com, r.inews.qq.com, api3.cls.cn, baichuan.baidu.com, mage.if.qidian.com, magev6.if.qidian.com, ih2.ireader.com, app-gw.csdn.net, gw.csdn.net, api.fengshows.com, home.mi.com, mea.meitudata.com, mime.baidu.com, cdke.youdao.com, service.iciba.com, m.client.10010.com, api.cloud.189.cn, cloud.189.cn, appapi.51job.com, appapi.51jobapp.com, xyst.yuanfudao.com, az2-api.ksapisrv.com, kjp.cupid.iqiyi.com, t7z.cupid.iqiyi.com, interface.music.163.com, interface3.music.163.com, ipv4.music.163.com, pan.baidu.com, res.xiaojukeji.com, m.ctrip.com, oss.umetrip.com, app.dewu.com, cn-acs.m.cainiao.com, client.app.coc.10086.cn, capi.lkcoffee.com, api.gotokeep.com, cdnfile1.msstatic.com, rtbapi.douyucdn.cn, maicai.api.ddxq.mobi
